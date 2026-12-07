@@ -1,0 +1,20 @@
+# Environment for the pipeline, the tests and the EDA notebook.
+# Versions match the setup the notebook was checked with.
+# Install from the repo root:  pip install -r requirements.txt
+
+docling==2.142.1
+pyyaml==6.0.3
+typer==0.26.8
+
+pytest==9.0.3
+
+ipykernel==7.3.0
+matplotlib==3.10.6
+numpy==2.3.3
+pandas==2.3.3
+pymupdf==2.0
+rapidfuzz==3.14.3
+scikit-learn==1.7.2
+seaborn==0.13.2
+
+-e .
