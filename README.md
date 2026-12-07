@@ -26,7 +26,7 @@ You need the Google Colab extension for VS Code and Google Drive for Desktop, si
 docling-pipeline run --config configs/extraction.yaml --force
 ```
 
-Each report's JSON, markdown and pictures land in `data/extracted/`, sorted like the `Annual Reports` folder, and its markdown is copied to `data/parsed/`. `--force` replaces markdown from earlier local conversions, and it replaces only reports Colab has finished. Without it, reports that already have markdown are skipped. Reports Colab has not finished are logged as `missing` in `runs/colab_extraction/extraction_log.csv`.
+Each report's JSON and markdown land in `data/extracted/`, sorted like the `Annual Reports` folder, and its markdown is copied to `data/parsed/`. `--force` replaces markdown from earlier local conversions, and it replaces only reports Colab has finished. Without it, reports that already have markdown are skipped. Reports Colab has not finished are logged as `missing` in `runs/colab_extraction/extraction_log.csv`.
 
 To convert locally instead, set `parse.engine` to `docling`.
 

@@ -10,7 +10,7 @@ Extraction errors carry into everything built on this output, so correct tables 
 
 ### Goals
 
-1. Extract every annual report into JSON, markdown and pictures, keeping text, headings, tables and page numbers.
+1. Extract every annual report into JSON and markdown, keeping text, headings, tables and page numbers. Pictures are not extracted.
 2. Keep extraction practical: conversion runs on a Colab GPU, at roughly 10 minutes per report instead of about 1 hour on a local CPU.
 3. Make it easy to check that a report was extracted correctly.
 
@@ -45,7 +45,7 @@ annual-report-docling-pipeline/
 │   ├── chunkwise_docling_gpu.ipynb   Docling extraction on a Colab GPU
 │   └── chunkwise_eda.ipynb           exploratory data analysis (Chunkwise_CSE_EDA_Plan.md)
 ├── data/
-│   ├── extracted/               JSON, markdown and pictures, same subfolders as reports_dir
+│   ├── extracted/               JSON and markdown, same subfolders as reports_dir
 │   ├── parsed/                  flat copy of the markdown, <company>_<year>.md
 │   ├── eda/                     EDA feature caches and result tables (git-ignored)
 │   └── reference/               hand-maintained EDA inputs: company_metadata.csv, ground_truth.csv
@@ -85,7 +85,7 @@ PDFs ──copy──▶ Google Drive ──notebook on Colab GPU──▶ Drive
 
 ### Resumability rules
 
-- The notebook skips reports that already have their JSON and `_pictures.json`, so after a disconnect run all again.
+- The notebook skips reports that already have their JSON and markdown, so after a disconnect run all again.
 - The import skips a report if its markdown exists in `data/parsed`, unless `--force`.
 - Reports with no finished Colab output are logged as `missing`, and reruns pick them up.
 
@@ -127,10 +127,10 @@ For each report, `data/extracted/<same subfolder as the PDF>/` holds:
 
 | File | What it holds |
 |---|---|
-| `<report>.json` | Docling JSON: text, headings, tables, pictures, page numbers |
+| `<report>.json` | Docling JSON: text, headings, tables, page numbers |
 | `<report>.md` | Markdown version, also copied to `data/parsed/<report>.md` |
-| `<report>_pictures.json` | Every picture: page, type, title, image file, and values read from chart labels |
-| `<report>_pictures/` | A PNG of every picture |
+
+Only text and tables are extracted. The notebook does not classify, crop or save pictures, and the import copies none.
 
 `runs/<run_id>/extraction_log.csv` has `report, source, pages, chars, seconds, status, low_text`. `status` is `ok`, `skipped`, `missing`, `partial_success`, `failed in colab: ...` or `failed: ...`.
 

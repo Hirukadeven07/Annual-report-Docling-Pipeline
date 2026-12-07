@@ -33,12 +33,6 @@ def write_colab_output(root: Path, relative: str, markdown: str = MARKDOWN, page
     document = {"pages": {str(n): {} for n in range(1, pages + 1)}}
     json_path.write_text(json.dumps(document), encoding="utf-8")
     json_path.with_suffix(".md").write_bytes(markdown.encode("utf-8"))
-    stem = json_path.stem
-    pictures = json_path.with_name(f"{stem}_pictures.json")
-    pictures.write_text(json.dumps([{"image": f"{stem}_pictures/p001_001.png"}]), encoding="utf-8")
-    image_dir = json_path.with_name(f"{stem}_pictures")
-    image_dir.mkdir()
-    (image_dir / "p001_001.png").write_bytes(b"png")
 
 
 def write_colab_log(root: Path, *rows: str) -> None:
@@ -88,14 +82,24 @@ def drive(tmp_path: Path) -> Path:
 def test_import_sorts_output_like_the_reports_folder(
     config: Config, drive: Path, tmp_path: Path
 ) -> None:
-    """Copy every artefact into the report's own subfolder."""
+    """Copy the JSON and markdown into the report's own subfolder."""
     run_colab_import(config, tmp_path / "run")
     folder = tmp_path / "extracted" / "John Keells" / "Annual"
-    assert (folder / "johnkeells_2024.json").is_file()
-    assert (folder / "johnkeells_2024.md").is_file()
-    assert (folder / "johnkeells_2024_pictures.json").is_file()
-    assert (folder / "johnkeells_2024_pictures" / "p001_001.png").read_bytes() == b"png"
+    assert sorted(p.name for p in folder.iterdir()) == ["johnkeells_2024.json", "johnkeells_2024.md"]
     assert (tmp_path / "extracted" / "Commercial Bank" / "commercialbank_2024.json").is_file()
+
+
+def test_import_leaves_old_picture_output_behind(
+    config: Config, drive: Path, tmp_path: Path
+) -> None:
+    """Copy no pictures left in Drive by an older notebook that extracted them."""
+    old = drive / "Commercial Bank"
+    (old / "commercialbank_2024_pictures.json").write_text("[]", encoding="utf-8")
+    (old / "commercialbank_2024_pictures").mkdir()
+    records = run_colab_import(config, tmp_path / "run", report_filter=["commercialbank_2024"])
+    assert records[0].status == "ok"
+    folder = tmp_path / "extracted" / "Commercial Bank"
+    assert sorted(p.name for p in folder.iterdir()) == ["commercialbank_2024.json", "commercialbank_2024.md"]
 
 
 def test_import_copies_markdown_for_later_stages(
@@ -155,8 +159,7 @@ def test_import_matches_names_case_insensitively(config: Config, tmp_path: Path)
     write_colab_output(tmp_path / "drive", "COMMERCIAL/CommercialBank_2024")
     records = run_colab_import(config, tmp_path / "run", report_filter=["commercialbank_2024"])
     assert records[0].status == "ok"
-    folder = tmp_path / "extracted" / "Commercial Bank"
-    assert (folder / "CommercialBank_2024_pictures" / "p001_001.png").is_file()
+    assert (tmp_path / "extracted" / "Commercial Bank" / "CommercialBank_2024.json").is_file()
 
 
 def test_missing_report_does_not_stop_the_run(config: Config, tmp_path: Path) -> None:
@@ -169,10 +172,10 @@ def test_missing_report_does_not_stop_the_run(config: Config, tmp_path: Path) ->
 
 
 def test_incomplete_output_is_not_imported(config: Config, tmp_path: Path) -> None:
-    """Treat a report without its pictures file as not finished yet."""
+    """Treat a report without its markdown as not finished yet."""
     drive = tmp_path / "drive"
     write_colab_output(drive, "Commercial Bank/commercialbank_2024")
-    (drive / "Commercial Bank" / "commercialbank_2024_pictures.json").unlink()
+    (drive / "Commercial Bank" / "commercialbank_2024.md").unlink()
     records = run_colab_import(config, tmp_path / "run", report_filter=["commercialbank_2024"])
     assert records[0].status == "missing"
     assert not (tmp_path / "parsed" / "commercialbank_2024.md").exists()
@@ -223,17 +226,6 @@ def test_force_keeps_existing_output_when_colab_has_none(config: Config, tmp_pat
     records = run_colab_import(config, tmp_path / "run", force=True, report_filter=["johnkeells_2024"])
     assert records[0].status == "missing"
     assert (parsed / "johnkeells_2024.md").read_text(encoding="utf-8") == "# local docling\n"
-
-
-def test_force_replaces_stale_pictures(config: Config, drive: Path, tmp_path: Path) -> None:
-    """Remove images from an earlier import that the new output no longer has."""
-    run_colab_import(config, tmp_path / "run")
-    folder = tmp_path / "extracted" / "Commercial Bank" / "commercialbank_2024_pictures"
-    stale = folder / "p999_999.png"
-    stale.write_bytes(b"old")
-    run_colab_import(config, tmp_path / "run", force=True)
-    assert not stale.exists()
-    assert (folder / "p001_001.png").is_file()
 
 
 def test_missing_import_folder_is_a_clear_error(config: Config, tmp_path: Path) -> None:

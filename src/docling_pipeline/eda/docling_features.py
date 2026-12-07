@@ -22,11 +22,7 @@ def index_docling_outputs(extracted_dir: Path) -> dict[str, Path]:
     """Map report ids to their Docling JSON files under the extracted folder."""
     if not extracted_dir.exists():
         return {}
-    return {
-        p.stem.lower(): p
-        for p in extracted_dir.rglob("*.json")
-        if not p.stem.endswith("_pictures")
-    }
+    return {p.stem.lower(): p for p in extracted_dir.rglob("*.json")}
 
 
 def _label(item: Any) -> str:

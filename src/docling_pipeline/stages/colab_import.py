@@ -24,7 +24,6 @@ from docling_pipeline.stages.parse import (
 )
 
 SUCCESS_STATUS = "success"
-PICTURES_SUFFIX = "_pictures"
 
 logger = logging.getLogger(__name__)
 
@@ -102,8 +101,6 @@ def _find_outputs(import_dir: Path) -> dict[str, Path]:
     """Map report names to their Docling JSON files in the Colab output folder."""
     found: dict[str, Path] = {}
     for path in sorted(import_dir.rglob("*.json")):
-        if path.stem.endswith(PICTURES_SUFFIX):
-            continue
         name = path.stem.lower()
         if name in found:
             raise DuplicateReportError(
@@ -173,25 +170,14 @@ def _import_one(
 
 def _is_complete(source: Path) -> bool:
     """Return whether the notebook has finished every file a report needs."""
-    return source.with_suffix(".md").is_file() and _pictures_json(source).is_file()
-
-
-def _pictures_json(source: Path) -> Path:
-    """Return the pictures file that belongs to a Docling JSON file."""
-    return source.with_name(f"{source.stem}{PICTURES_SUFFIX}.json")
+    return source.with_suffix(".md").is_file()
 
 
 def _copy_output(source: Path, target_dir: Path) -> None:
-    """Copy a report's Docling files, replacing any images from an earlier import."""
+    """Copy a report's Docling JSON and markdown into its extracted folder."""
     target_dir.mkdir(parents=True, exist_ok=True)
-    for path in (source, source.with_suffix(".md"), _pictures_json(source)):
+    for path in (source, source.with_suffix(".md")):
         _copy_atomic(path, target_dir / path.name)
-    images = source.with_name(f"{source.stem}{PICTURES_SUFFIX}")
-    images_target = target_dir / images.name
-    if images_target.exists():
-        shutil.rmtree(images_target)
-    if images.is_dir():
-        shutil.copytree(images, images_target)
 
 
 def _copy_atomic(source: Path, target: Path) -> None:
